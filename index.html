@@ -112,18 +112,48 @@
   footer{text-align:center; padding:20px 30px 35px; font-size:13px; color:var(--text-muted); border-top:1px solid var(--beige-dark); margin-top:20px;}
   footer .logo-small{font-weight:700; color:var(--plum); letter-spacing:1px; font-size:16px;}
   
-  /* СТИЛИ ДЛЯ ПЕЧАТИ/PDF */
+  .wizard-header{margin:0 30px 16px;padding:15px 18px;background:#faf8f5;border:1px solid var(--beige-dark);border-radius:12px;}
+  .wizard-step-title{font-size:14px;font-weight:700;color:var(--plum);margin-bottom:10px;}
+  .progress-track{height:8px;background:var(--beige);border-radius:999px;overflow:hidden;}
+  .progress-fill{height:100%;width:33.333%;background:var(--peach);border-radius:inherit;transition:width .25s ease;}
+  .step-panel[hidden]{display:none!important;}
+  .wizard-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 30px 24px;padding:20px;border-top:1px solid var(--beige-dark);}
+  .wizard-nav button{width:auto;justify-content:center;}
+  .btn-secondary{background:#faf8f5;color:var(--plum);border:1.5px solid var(--beige-dark);}
+  .nav-step-count{font-size:13px;font-weight:600;color:var(--text-muted);text-align:center;}
+  #print-note{flex-basis:100%;font-size:13px;color:var(--text-muted);text-align:center;}
+  .print-summary{display:none;}
+
+  /* Печать: только заполненные ответы в чёрно-белом виде */
   @media print {
-    @page { margin: 10mm; }
-    body { background: #fff; padding: 0; }
-    .wrap { box-shadow: none; border-radius: 0; border: none; max-width: 100%; }
-    .actions, .no-print { display: none !important; }
-    section.q { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; margin-bottom: 15px; }
-    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .intro, .opt, .scale label { background: #f9f9f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { margin: 9mm; }
+    body { background:#fff!important; color:#111!important; padding:0; font:10pt/1.28 Arial, Helvetica, sans-serif; }
+    .wrap { max-width:none; width:100%; margin:0; padding:0; overflow:visible; background:#fff!important; border:0; border-radius:0; box-shadow:none; }
+    header { background:#fff!important; color:#111!important; padding:0 0 7px; margin-bottom:8px; text-align:left; border-bottom:1px solid #444; }
+    .logo-container { margin:0; }
+    .logo-text { color:#111!important; font-size:18px; }
+    .logo-smile,.logo-dot,.slogan,.header-divider { display:none!important; }
+    .header-subtitle { color:#111!important; font-size:12px; letter-spacing:0; }
+    header > div[style] { color:#111!important; opacity:1!important; }
+    .wizard-header,.wizard-nav,.intro,form,footer { display:none!important; }
+    .print-summary { display:block!important; color:#111!important; font-size:9.5pt; }
+    .print-summary-heading { margin:0 0 5px; font-size:13pt; }
+    .print-meta { display:grid; grid-template-columns:1fr 1fr; gap:2mm 7mm; margin-bottom:3mm; padding-bottom:2mm; border-bottom:1px solid #555; }
+    .print-meta-item { margin:0; }
+    .print-meta-label { font-weight:700; }
+    .print-answer { display:grid; grid-template-columns:minmax(42%, 1fr) minmax(0, 1.15fr); gap:5mm; padding:1.5mm 0; border-bottom:1px solid #ccc; break-inside:avoid; page-break-inside:avoid; }
+    .print-question { font-weight:700; }
+    .print-response { min-width:0; }
+    *,*::before,*::after { box-shadow:none!important; }
   }
 
   @media (max-width:560px){
+    .wizard-header{margin:0 16px 14px;}
+    .wizard-nav{margin:0 16px 20px;padding:16px;flex-wrap:wrap;}
+    .wizard-nav button{width:auto;flex:1 1 calc(50% - 8px);}
+    .nav-step-count{order:-1;flex:1 1 100%;}
+    #print-note{flex-basis:100%;}
+    .print-answer{grid-template-columns:1fr;gap:1mm;}
     .meta{grid-template-columns:1fr;}
     section.q{margin:16px 16px; padding:15px;}
     .intro{margin:16px 16px;}
@@ -152,11 +182,18 @@
     <div style="font-size:13px; color:var(--beige); opacity:0.8; margin-top:5px;">Консультация по вопросам ВНЧС</div>
   </header>
 
+  <div id="print-summary" class="print-summary"></div>
+
   <div class="intro">
     Уважаемый пациент! Ответы помогут врачу подготовиться к консультации. Заполнение займёт около 5–7 минут. Отмечайте подходящие варианты; если затрудняетесь ответить, вопрос можно пропустить. Ответы не отправляются на сайт. После сохранения PDF отправьте его врачу удобным вам способом.
   </div>
 
   <form id="anketa">
+    <div class="wizard-header">
+      <div class="wizard-step-title" id="wizard-step-title" tabindex="-1" aria-live="polite">Шаг 1 из 3 · Данные и жалобы</div>
+      <div class="progress-track" role="progressbar" aria-label="Прогресс заполнения" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <div class="step-panel" data-step-panel="0">
     <div class="meta">
       <div><label>ФИО</label><input type="text" name="ФИО" id="fio_input" placeholder="Иванов Иван Иванович" required></div>
       
@@ -296,6 +333,9 @@
       </div>
     </section>
 
+    </div>
+    <div class="step-panel" data-step-panel="1">
+
     <!-- Q8 -->
     <section class="q">
       <div class="q-title"><span class="q-num">8</span> Есть ли у вас щелчки или хруст в суставе?</div>
@@ -339,6 +379,7 @@
       <div class="opts">
         <label class="opt"><input type="radio" name="11. Отклонение" value="Да, вправо"> Да, вправо</label>
         <label class="opt"><input type="radio" name="11. Отклонение" value="Да, влево"> Да, влево</label>
+        <label class="opt"><input type="radio" name="11. Отклонение" value="Да, зигзагообразно"> Да, зигзагообразно</label>
         <label class="opt"><input type="radio" name="11. Отклонение" value="Нет"> Нет / не замечал(а)</label>
       </div>
     </section>
@@ -374,6 +415,9 @@
         <label class="opt inline"><input type="radio" name="14. Привычки" value="Нет"> Нет</label>
       </div>
     </section>
+
+    </div>
+    <div class="step-panel" data-step-panel="2">
 
     <!-- Q15 -->
     <section class="q">
@@ -450,9 +494,13 @@
       <input type="text" class="text-inp" name="21. Уточнение" placeholder="Если да — укажите препараты">
     </section>
 
-    <div class="actions" id="action-buttons">
-      <button type="button" class="btn-pdf" onclick="downloadPDF()">📄 Скачать PDF</button>
-      <div class="no-print" style="font-size:13px; color:var(--text-muted); text-align:center;">Откроется окно печати — выберите «Сохранить как PDF».</div>
+    </div>
+    <div class="wizard-nav">
+      <button type="button" class="btn-secondary" id="previous-step">← Назад</button>
+      <span class="nav-step-count" id="nav-step-count">Шаг 1 из 3</span>
+      <button type="button" class="btn-secondary" id="next-step">Далее →</button>
+      <button type="button" class="btn-pdf" id="download-pdf" onclick="downloadPDF()" hidden>📄 Скачать PDF</button>
+      <span class="no-print" id="print-note">Откроется окно печати — выберите «Сохранить как PDF».</span>
     </div>
   </form>
 
@@ -658,18 +706,115 @@
     });
   });
 
-  // === 9. ГЕНЕРАЦИЯ PDF (через системную печать) ===
-  function downloadPDF() {
-    const form = document.getElementById('anketa');
-    if (!form.reportValidity()) return;
+  // === ПОШАГОВОЕ ЗАПОЛНЕНИЕ ===
+  const stepPanels = Array.from(document.querySelectorAll('[data-step-panel]'));
+  const stepLabels = ['Данные и жалобы', 'Симптомы ВНЧС', 'Здоровье и самочувствие'];
+  const stepTitle = document.getElementById('wizard-step-title');
+  const progressFill = document.getElementById('progress-fill');
+  const progressTrack = document.querySelector('.progress-track');
+  const navStepCount = document.getElementById('nav-step-count');
+  const previousButton = document.getElementById('previous-step');
+  const nextButton = document.getElementById('next-step');
+  const downloadButton = document.getElementById('download-pdf');
+  const form = document.getElementById('anketa');
+  let currentStep = 0;
 
+  function showStep(index, moveFocus = false) {
+    currentStep = Math.max(0, Math.min(index, stepPanels.length - 1));
+    stepPanels.forEach((panel, i) => { panel.hidden = i !== currentStep; });
+    const count = currentStep + 1;
+    stepTitle.textContent = `Шаг ${count} из ${stepPanels.length} · ${stepLabels[currentStep]}`;
+    navStepCount.textContent = `Шаг ${count} из ${stepPanels.length}`;
+    progressFill.style.width = `${(count / stepPanels.length) * 100}%`;
+    progressTrack.setAttribute('aria-valuenow', String(count));
+    previousButton.hidden = currentStep === 0;
+    nextButton.hidden = currentStep === stepPanels.length - 1;
+    downloadButton.hidden = currentStep !== stepPanels.length - 1;
+    if (moveFocus) {
+      stepTitle.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  previousButton.addEventListener('click', () => showStep(currentStep - 1, true));
+  nextButton.addEventListener('click', () => {
+    if (currentStep === 0 && !form.reportValidity()) return;
+    showStep(currentStep + 1, true);
+  });
+  showStep(0);
+  // === PDF: печатаются только заполненные ответы ===
+  function downloadPDF() {
     const fioInput = document.getElementById('fio_input');
+    if (!fioInput.value.trim()) {
+      showStep(0, true);
+      fioInput.reportValidity();
+      return;
+    }
+
+    const summary = document.getElementById('print-summary');
+    summary.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.className = 'print-summary-heading';
+    heading.textContent = 'Ответы пациента';
+    summary.appendChild(heading);
+
+    const meta = document.createElement('div');
+    meta.className = 'print-meta';
+    const monthSelect = document.getElementById('birth_month');
+    const birthDate = [
+      document.getElementById('birth_day').value,
+      monthSelect.options[monthSelect.selectedIndex]?.textContent,
+      document.getElementById('birth_year').value
+    ].filter(Boolean).join(' ');
+    const metaItems = [
+      ['ФИО', fioInput.value.trim()],
+      ['Дата рождения', birthDate],
+      ['Телефон', document.getElementById('phone_input').value.trim()]
+    ].filter(([, value]) => value);
+    metaItems.forEach(([label, value]) => {
+      const item = document.createElement('p');
+      item.className = 'print-meta-item';
+      const labelNode = document.createElement('span');
+      labelNode.className = 'print-meta-label';
+      labelNode.textContent = `${label}: `;
+      item.append(labelNode, document.createTextNode(value));
+      meta.appendChild(item);
+    });
+    summary.appendChild(meta);
+
+    document.querySelectorAll('section.q').forEach(section => {
+      const answers = Array.from(section.querySelectorAll('input:checked')).map(input => {
+        const label = input.closest('label');
+        return (label?.textContent || input.value).replace(/\s+/g, ' ').trim();
+      }).filter(Boolean);
+      section.querySelectorAll('input.text-inp, textarea').forEach(input => {
+        const value = input.value.trim();
+        if (value) answers.push(`Комментарий: ${value}`);
+      });
+      if (!answers.length) return;
+
+      const title = section.querySelector('.q-title').cloneNode(true);
+      const questionNumber = title.querySelector('.q-num')?.textContent || '';
+      title.querySelector('.q-num')?.remove();
+      const row = document.createElement('div');
+      row.className = 'print-answer';
+      const question = document.createElement('div');
+      question.className = 'print-question';
+      question.textContent = `${questionNumber}. ${title.textContent.replace(/\s+/g, ' ').trim()}`;
+      const response = document.createElement('div');
+      response.className = 'print-response';
+      response.textContent = answers.join('; ');
+      row.append(question, response);
+      summary.appendChild(row);
+    });
+
     const safeName = fioInput.value.trim().replace(/[^a-zA-Zа-яА-Я0-9\s]/g, '').replace(/\s+/g, '_');
     const originalTitle = document.title;
     document.title = `Анкета_ВНЧС_${safeName}`;
     window.print();
     setTimeout(() => { document.title = originalTitle; }, 1000);
-  }</script>
+  }
+</script>
 
 </body>
 </html>
