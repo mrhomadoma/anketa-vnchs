@@ -807,9 +807,11 @@
       monthSelect.options[monthSelect.selectedIndex]?.textContent,
       document.getElementById('birth_year').value
     ].filter(Boolean).join(' ');
+    const completionDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
     const metaItems = [
       ['ФИО', patientName],
       ['Дата рождения', birthDate],
+      ['Дата заполнения', completionDate],
       ['Телефон', document.getElementById('phone_input').value.trim()]
     ].filter(([, value]) => value);
     metaItems.forEach(([label, value]) => {
