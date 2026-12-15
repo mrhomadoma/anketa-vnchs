@@ -743,6 +743,8 @@
   const previousButton = document.getElementById('previous-step');
   const nextButton = document.getElementById('next-step');
   const downloadButton = document.getElementById('download-pdf');
+  const completionBackButton = document.getElementById('completion-back');
+  const wizardNav = document.getElementById('wizard-nav');
   const form = document.getElementById('anketa');
   let currentStep = 0;
 
@@ -846,7 +848,7 @@
       summary.appendChild(row);
     });
 
-    const safeName = fioInput.value.trim().replace(/[^a-zA-Zа-яА-Я0-9\s]/g, '').replace(/\s+/g, '_');
+    const safeName = patientName.replace(/[^a-zA-Zа-яА-Я0-9\s]/g, '').replace(/\s+/g, '_');
     const originalTitle = document.title;
     document.title = `Анкета_ВНЧС_${safeName}`;
     window.print();
