@@ -60,7 +60,8 @@
 
   .intro{background:var(--beige); color:var(--plum); padding:18px 25px; margin:25px 30px; border-radius:12px; font-size:14.5px; border-left:4px solid var(--peach); box-shadow:0 2px 10px rgba(74, 40, 73, 0.05);}
 
-  .meta{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 30px 15px;}
+   .meta{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 30px 15px;}
+  .meta-name{grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px;}
   .meta label{display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;}
   .meta input, .text-inp, .meta select{
     width:100%; padding:12px 15px; border:1.5px solid var(--beige-dark); border-radius:10px; 
@@ -155,6 +156,7 @@
     #print-note{flex-basis:100%;}
     .print-answer{grid-template-columns:1fr;gap:1mm;}
     .meta{grid-template-columns:1fr;}
+    .meta-name{grid-template-columns:1fr;}
     section.q{margin:16px 16px; padding:15px;}
     .intro{margin:16px 16px;}
     header{padding:25px 15px;}
@@ -185,7 +187,7 @@
   <div id="print-summary" class="print-summary"></div>
 
   <div class="intro">
-    Уважаемый пациент! Ответы помогут врачу подготовиться к консультации. Заполнение займёт около 5–7 минут. Отмечайте подходящие варианты; если затрудняетесь ответить, вопрос можно пропустить. Ответы не отправляются на сайт. После сохранения PDF отправьте его врачу удобным вам способом.
+    Уважаемый пациент! Ответы помогут врачу подготовиться к консультации. Заполнение займёт около 5–7 минут. Отмечайте подходящие варианты; если затрудняетесь ответить, вопрос можно пропустить. Поля со звёздочкой обязательны. Остальные вопросы можно пропустить. Ответы не отправляются на сайт. После сохранения PDF отправьте его врачу удобным вам способом.
   </div>
 
   <form id="anketa">
@@ -195,10 +197,13 @@
     </div>
     <div class="step-panel" data-step-panel="0">
     <div class="meta">
-      <div><label>ФИО</label><input type="text" name="ФИО" id="fio_input" placeholder="Иванов Иван Иванович" required></div>
-      
+      <div class="meta-name">
+        <div><label for="last_name">Фамилия *</label><input type="text" name="Фамилия" id="last_name" autocomplete="family-name" required></div>
+        <div><label for="first_name">Имя *</label><input type="text" name="Имя" id="first_name" autocomplete="given-name" required></div>
+        <div><label for="middle_name">Отчество</label><input type="text" name="Отчество" id="middle_name" autocomplete="additional-name"></div>
+      </div>
       <div>
-        <label>Дата рождения</label>
+        <label>Дата рождения *</label>
         <div class="date-group">
           <select name="День рождения" id="birth_day" required>
             <option value="" disabled selected>День</option>
@@ -656,17 +661,28 @@
   // === 5. МАСКА ТЕЛЕФОНА ===
   const phoneInput = document.getElementById('phone_input');
   phoneInput.addEventListener('input', function() {
-    let value = this.value.replace(/\D/g, ''); 
-    if (!value) { this.value = ''; return; }
-    if (value[0] === '9' || value[0] === '8') value = '7' + value;
-    if (value[0] !== '7') value = '7' + value;
-    value = value.substring(0, 11);
+    const cursor = this.selectionStart ?? this.value.length;
+    const rawDigits = this.value.replace(/\D/g, '');
+    const digitsBeforeCursor = this.value.slice(0, cursor).replace(/\D/g, '').length;
+    let digits = rawDigits;
+    if (!digits) { this.value = ''; return; }
+    if (digits[0] === '9' || digits[0] === '8') digits = '7' + digits;
+    if (digits[0] !== '7') digits = '7' + digits;
+    digits = digits.substring(0, 11);
     let formatted = '+7';
-    if (value.length > 1) formatted += ' (' + value.substring(1, 4);
-    if (value.length >= 4) formatted += ') ' + value.substring(4, 7);
-    if (value.length >= 7) formatted += '-' + value.substring(7, 9);
-    if (value.length >= 9) formatted += '-' + value.substring(9, 11);
+    if (digits.length > 1) formatted += ' (' + digits.substring(1, 4);
+    if (digits.length >= 4) formatted += ') ' + digits.substring(4, 7);
+    if (digits.length >= 7) formatted += '-' + digits.substring(7, 9);
+    if (digits.length >= 9) formatted += '-' + digits.substring(9, 11);
     this.value = formatted;
+    const prefixAdded = rawDigits[0] === '9' || rawDigits[0] === '8' || rawDigits[0] !== '7';
+    const desiredDigitCount = Math.min(digitsBeforeCursor + (prefixAdded ? 1 : 0), digits.length);
+    let position = 0, seen = 0;
+    while (position < formatted.length && seen < desiredDigitCount) {
+      if (/\d/.test(formatted[position])) seen++;
+      position++;
+    }
+    this.setSelectionRange(position, position);
   });
   phoneInput.addEventListener('keydown', function(e) {
     if (e.key === 'Backspace' && (this.value === '+7' || this.value === '+7 ')) this.value = '';
@@ -682,21 +698,18 @@
     opt.value = y; opt.textContent = y; yearSelect.appendChild(opt);
   }
   function updateDays() {
-    const month = parseInt(monthSelect.value);
-    if (!month) return;
-    const year = parseInt(yearSelect.value) || currentYear;
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const currentDay = parseInt(daySelect.value);
-    daySelect.innerHTML = '<option value="" disabled selected>День</option>';
-    for (let d = 1; d <= daysInMonth; d++) {
-      const opt = document.createElement('option');
-      opt.value = d; opt.textContent = d;
-      if (d === currentDay) opt.selected = true;
-      daySelect.appendChild(opt);
-    }
+    const month = parseInt(monthSelect.value, 10);
+    const year = parseInt(yearSelect.value, 10) || currentYear;
+    const daysInMonth = month ? new Date(year, month, 0).getDate() : 31;
+    const currentDay = parseInt(daySelect.value, 10);
+    daySelect.replaceChildren(new Option('День', '', true, true));
+    daySelect.options[0].disabled = true;
+    for (let d = 1; d <= daysInMonth; d++) daySelect.add(new Option(String(d), String(d)));
+    if (currentDay && currentDay <= daysInMonth) daySelect.value = String(currentDay);
   }
   monthSelect.addEventListener('change', updateDays);
   yearSelect.addEventListener('change', updateDays);
+  updateDays();
   // === 7. ШКАЛА БОЛИ ===
   const scaleInputs = document.querySelectorAll('#scale7 input');
   scaleInputs.forEach(inp => {
@@ -744,12 +757,13 @@
   showStep(0);
   // === PDF: печатаются только заполненные ответы ===
   function downloadPDF() {
-    const fioInput = document.getElementById('fio_input');
-    if (!fioInput.value.trim()) {
+    if (!form.checkValidity()) {
       showStep(0, true);
-      fioInput.reportValidity();
+      form.reportValidity();
       return;
     }
+    const patientName = ['last_name', 'first_name', 'middle_name']
+      .map(id => document.getElementById(id).value.trim()).filter(Boolean).join(' ');
 
     const summary = document.getElementById('print-summary');
     summary.replaceChildren();
@@ -767,7 +781,7 @@
       document.getElementById('birth_year').value
     ].filter(Boolean).join(' ');
     const metaItems = [
-      ['ФИО', fioInput.value.trim()],
+      ['ФИО', patientName],
       ['Дата рождения', birthDate],
       ['Телефон', document.getElementById('phone_input').value.trim()]
     ].filter(([, value]) => value);
